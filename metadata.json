@@ -1,0 +1,6 @@
+{
+  "name": "SwachhVerse",
+  "description": "Role-based real-time tracking and gamified neighborhood waste management platform",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,49 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --color-forest: #176B4D;
+  --color-forest-dark: #0E4B38;
+  --color-teal-primary: #248F82;
+  --color-amber-warm: #E8A93A;
+  --color-bg-warm: #F6F8F6;
+  --color-surface: #FFFFFF;
+  --color-text-primary: #17211D;
+  --color-text-secondary: #66736C;
+  --color-status-success: #2E8B57;
+  --color-status-warning: #D99A21;
+  --color-status-error: #C94A4A;
+  --color-status-info: #3978A8;
+}
+
+/* Custom Utilities for Android Mobile View and Scrollbars */
+body {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background-color: #F6F8F6;
+  color: #17211D;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Custom Scrollbar for sleek UI */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
