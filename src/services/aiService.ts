@@ -1,7 +1,9 @@
 import { GoogleGenAI } from '@google/genai';
 
 // Initialize Gemini Client
-const apiKey = process.env.GEMINI_API_KEY || '';
+const viteEnv = typeof import.meta !== 'undefined' ? ((import.meta as any).env as Record<string, string | undefined>) || {} : {};
+const procEnv: Record<string, string | undefined> = typeof process !== 'undefined' ? (process.env as any) || {} : {};
+const apiKey = viteEnv.VITE_GEMINI_API_KEY || procEnv.GEMINI_API_KEY || '';
 const ai = new GoogleGenAI({ apiKey });
 
 export async function classifyWasteImage(base64Image: string): Promise<{

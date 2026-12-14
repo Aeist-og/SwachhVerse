@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import express, { Request, Response, NextFunction } from 'express';
 import { createServer as createViteServer } from 'vite';
 import fs from 'fs';
@@ -43,6 +44,24 @@ interface DatabaseSchema {
   tokens: Record<string, { userId: string; role: Role; createdAt: string }>;
 }
 
+function hashPassword(password: string): string {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const hash = crypto.scryptSync(password, salt, 64).toString('hex');
+  return `scrypt$${salt}$${hash}`;
+}
+
+function verifyPassword(password: string, stored: string): boolean {
+  if (!password || !stored) return false;
+  if (stored.startsWith('scrypt$')) {
+    const [, salt, hashHex] = stored.split('$');
+    if (!salt || !hashHex) return false;
+    const derived = crypto.scryptSync(password, salt, 64);
+    const expected = Buffer.from(hashHex, 'hex');
+    return derived.length === expected.length && crypto.timingSafeEqual(derived, expected);
+  }
+  return password === stored;
+}
+
 // Load or Initialize DB
 function loadDatabase(): DatabaseSchema {
   try {
@@ -58,7 +77,7 @@ function loadDatabase(): DatabaseSchema {
   Object.entries(INITIAL_USERS).forEach(([role, u]) => {
     initialUsers[u.email] = {
       ...u,
-      passwordHash: 'swachh2026',
+      passwordHash: hashPassword('swachh2026'),
     };
   });
 
@@ -198,24 +217,24 @@ async function startServer() {
   // Auth Routes
   app.post('/api/auth/login', (req: Request, res: Response) => {
     const { email, password, role } = req.body;
+    if (!email || !password) {
+      return res.status(400).json({ error: 'Email and password are required.' });
+    }
 
     let user = db.users[email];
     if (!user) {
-      const template = INITIAL_USERS[role as Role] || INITIAL_USERS.citizen;
-      user = {
-        ...template,
-        email,
-        passwordHash: password || 'swachh2026',
-        id: `USR-${Date.now().toString().slice(-6)}`,
-      };
-      db.users[email] = user;
+      return res.status(401).json({ error: 'Invalid email or password.' });
+    }
+
+    if (!verifyPassword(String(password), user.passwordHash)) {
+      return res.status(401).json({ error: 'Invalid email or password.' });
     }
 
     if (user.deactivated) {
       return res.status(403).json({ error: 'This account has been deactivated.' });
     }
 
-    const token = `token-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
+    const token = crypto.randomBytes(24).toString('hex');
     db.tokens[token] = {
       userId: user.id,
       role: user.role,
@@ -230,16 +249,22 @@ async function startServer() {
 
   app.post('/api/auth/register', (req: Request, res: Response) => {
     const { name, email, password, role, ward } = req.body;
+    if (!email || !password || String(password).length < 6) {
+      return res.status(400).json({ error: 'Valid email and password (at least 6 characters) are required.' });
+    }
 
     if (db.users[email]) {
       return res.status(400).json({ error: 'An account with this email already exists.' });
     }
 
+    const allowedRoles: Role[] = ['citizen', 'worker', 'supervisor', 'processing'];
+    const safeRole: Role = allowedRoles.includes(role) ? role : 'citizen';
+
     const newUser: UserProfile & { passwordHash: string } = {
       id: `USR-${Date.now().toString().slice(-6)}`,
       name: name || 'New Member',
       email: email,
-      role: role || 'citizen',
+      role: safeRole,
       avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&q=80&w=250',
       phone: '+91 98000 11122',
       ward: ward || 'Ward 14 - Indiranagar',
@@ -247,12 +272,12 @@ async function startServer() {
       badge: 'Civic Member',
       impactKg: 0,
       streakDays: 1,
-      passwordHash: password || 'swachh2026',
+      passwordHash: hashPassword(String(password)),
     };
 
     db.users[email] = newUser;
 
-    const token = `token-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
+    const token = crypto.randomBytes(24).toString('hex');
     db.tokens[token] = {
       userId: newUser.id,
       role: newUser.role,
